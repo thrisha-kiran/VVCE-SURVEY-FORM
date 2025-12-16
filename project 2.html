@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Survey App</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    margin:0;
+    min-height:100vh;
+    background:#f4f6fb;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    color:#374151;
+}
+
+.app{
+    width:460px;
+    background:white;
+    border-radius:20px;
+    padding:25px;
+    box-shadow:0 20px 40px rgba(0,0,0,0.08);
+}
+
+h1{
+    text-align:center;
+    color:#4f46e5;
+}
+
+.subtitle{
+    text-align:center;
+    font-size:0.85rem;
+    color:#6b7280;
+    margin-bottom:20px;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    margin-bottom:14px;
+    border-radius:12px;
+    border:1px solid #e5e7eb;
+}
+
+button{
+    padding:12px;
+    border-radius:14px;
+    border:none;
+    cursor:pointer;
+    font-size:0.9rem;
+}
+
+.primary{
+    background:#6366f1;
+    color:white;
+    width:100%;
+}
+
+.secondary{
+    background:#eef2ff;
+    color:#4f46e5;
+}
+
+.progress{
+    background:#eef2ff;
+    height:8px;
+    border-radius:10px;
+    margin-bottom:10px;
+}
+
+.progress-bar{
+    height:100%;
+    width:0%;
+    background:#6366f1;
+    border-radius:10px;
+    transition:0.3s;
+}
+
+.counter{
+    font-size:0.8rem;
+    color:#6b7280;
+    margin-bottom:10px;
+}
+
+.options label{
+    display:block;
+    padding:12px;
+    border-radius:12px;
+    border:1px solid #e5e7eb;
+    margin-bottom:10px;
+    cursor:pointer;
+}
+
+.options input{
+    display:none;
+}
+
+.options input:checked + label{
+    background:#eef2ff;
+    border-color:#6366f1;
+}
+
+.nav{
+    display:flex;
+    justify-content:space-between;
+    margin-top:10px;
+}
+
+.hidden{
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<!-- LOGIN -->
+<div id="loginPage">
+    <h1>Student Login</h1>
+    <p class="subtitle">Enter details to start survey</p>
+
+    <input id="nameInput" placeholder="Student Name">
+    <input id="usnInput" placeholder="USN">
+    <input id="branchInput" placeholder="Branch">
+    <input id="semInput" placeholder="Semester">
+
+    <button class="primary" onclick="startSurvey()">Start Survey</button>
+</div>
+
+<!-- SURVEY -->
+<div id="surveyPage" class="hidden">
+    <h1>Survey</h1>
+
+    <div class="progress">
+        <div class="progress-bar" id="bar"></div>
+    </div>
+
+    <div class="counter" id="counter"></div>
+    <div id="questionBox"></div>
+
+    <div class="nav">
+        <button class="secondary" onclick="prevQuestion()">Back</button>
+        <button class="primary" onclick="nextQuestion()">Next</button>
+    </div>
+</div>
+
+<!-- REVIEW -->
+<div id="reviewPage" class="hidden">
+    <h1>Review Answers</h1>
+    <ul id="reviewList"></ul>
+    <button class="primary" onclick="submitSurvey()">Submit</button>
+</div>
+
+<!-- THANK YOU -->
+<div id="thankYouPage" class="hidden">
+    <h1>Thank You 🎉</h1>
+    <p class="subtitle" id="summary"></p>
+</div>
+
+</div>
+
+<script>
+/* ELEMENTS */
+const loginPage = document.getElementById("loginPage");
+const surveyPage = document.getElementById("surveyPage");
+const reviewPage = document.getElementById("reviewPage");
+const thankYouPage = document.getElementById("thankYouPage");
+
+const bar = document.getElementById("bar");
+const counter = document.getElementById("counter");
+const questionBox = document.getElementById("questionBox");
+const reviewList = document.getElementById("reviewList");
+const summary = document.getElementById("summary");
+
+/* DATA */
+const questions = [
+    { q:"How satisfied are you with teaching quality?", o:["Excellent","Good","Average","Poor"] },
+    { q:"How useful are digital resources?", o:["Very Useful","Useful","Neutral","Not Useful"] },
+    { q:"How is campus infrastructure?", o:["Excellent","Good","Average","Poor"] },
+    { q:"Would you recommend this college?", o:["Yes","Maybe","No"] }
+];
+
+let index = 0;
+let answers = [];
+let student = {};
+
+/* LOGIN */
+function startSurvey(){
+    student.name = document.getElementById("nameInput").value.trim();
+    student.usn = document.getElementById("usnInput").value.trim();
+    student.branch = document.getElementById("branchInput").value.trim();
+    student.sem = document.getElementById("semInput").value.trim();
+
+    if(!student.name || !student.usn || !student.branch || !student.sem){
+        alert("Please fill all details");
+        return;
+    }
+
+    loginPage.classList.add("hidden");
+    surveyPage.classList.remove("hidden");
+    loadQuestion();
+}
+
+/* LOAD QUESTION */
+function loadQuestion(){
+    const q = questions[index];
+    counter.textContent = `Question ${index+1} of ${questions.length}`;
+    bar.style.width = (index / questions.length) * 100 + "%";
+
+    questionBox.innerHTML = `
+        <h3>${q.q}</h3>
+        <div class="options">
+            ${q.o.map((opt,i)=>`
+                <input type="radio" name="opt" id="o${i}" ${answers[index]===opt?'checked':''}>
+                <label for="o${i}">${opt}</label>
+            `).join("")}
+        </div>
+    `;
+}
+
+/* NEXT */
+function nextQuestion(){
+    const sel = document.querySelector('input[name="opt"]:checked');
+    if(!sel){
+        alert("Please select an option");
+        return;
+    }
+
+    answers[index] = sel.nextElementSibling.textContent;
+
+    if(index < questions.length-1){
+        index++;
+        loadQuestion();
+    } else {
+        showReview();
+    }
+}
+
+/* PREVIOUS */
+function prevQuestion(){
+    if(index > 0){
+        index--;
+        loadQuestion();
+    }
+}
+
+/* REVIEW */
+function showReview(){
+    surveyPage.classList.add("hidden");
+    reviewPage.classList.remove("hidden");
+
+    reviewList.innerHTML = answers.map((a,i)=>`
+        <li><b>${questions[i].q}</b><br>${a}</li>
+    `).join("");
+}
+
+/* SUBMIT */
+function submitSurvey(){
+    reviewPage.classList.add("hidden");
+    thankYouPage.classList.remove("hidden");
+
+    summary.textContent =
+        `${student.name} (${student.usn}), ${student.branch} - Sem ${student.sem}.
+        Your responses were recorded successfully.`;
+}
+</script>
+
+</body>
+</html>
